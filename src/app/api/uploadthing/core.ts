@@ -35,7 +35,7 @@ export const ourFileRouter = {
       //eslint-disable-next-line @typescript-eslint/only-throw-error
       if (!user.userId) throw new UploadThingError("Unauthorized");
 
-      const folder = await QUERIES.getFolderById(input.folderId);
+      const folder = await QUERIES.getFolderById(input.folderId, user.userId);
 
       //eslint-disable-next-line @typescript-eslint/only-throw-error
       if (!folder) throw new UploadThingError("Folder not Found");
