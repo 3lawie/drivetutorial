@@ -27,8 +27,9 @@ Per-phase. Concise.
 - ~~Integration tests vs seeded SingleStore.~~ Written, see `007`. 14 tests. Not yet run:
   needs `SINGLESTORE_TEST_DB_NAME` set to a database you are willing to have written to.
   `npm run test:integration`.
-- Backfill `fileKey` on legacy rows, then delete the URL branch in `deriveFileKey`
-  entirely. Branch exists only for pre-`fileKey` rows.
+- Backfill `fileKey` on legacy rows → `scripts/backfill-file-keys.mjs`, written, not run.
+  Dry run by default. Once it reports zero remaining, delete the URL branch in
+  `deriveFileKey` and its test cases.
 - `getStorageUsedByAccount()` is a full `SUM(size)` scan on every upload. Fine at
   tutorial scale; cache or maintain a running total if the table grows.
 - ~~Quota is enforced but never *shown*.~~ Done — `storageUsage()` + `StorageBar` in the

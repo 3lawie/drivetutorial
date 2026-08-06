@@ -11,6 +11,12 @@
   # Everything else stays scanned, including build output: a real secret
   # (CLERK_SECRET_KEY, SINGLESTORE_PASS, UPLOADTHING_TOKEN) reaching the bundle
   # still fails the build.
+  #
+  # NEXT_PUBLIC_POSTHOG_HOST must stay in this list even though the app no longer
+  # reads it. Netlify scans variables defined in its own UI, not just the ones the
+  # code uses, and this one's value is the EU URL in the redirect below — dropping
+  # it here fails the deploy until the variable is also removed from the Netlify UI.
+  # Remove from both places together, or neither.
   SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_POSTHOG_HOST,NEXT_PUBLIC_POSTHOG_KEY,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,SINGLESTORE_PORT"
 
 # PostHog reverse proxy. This is the ONLY place the ingest proxy is defined —

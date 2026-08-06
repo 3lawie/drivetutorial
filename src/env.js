@@ -14,9 +14,12 @@ export const env = createEnv({
     UPLOADTHING_TOKEN: z.string(),
   },
   client: {
-
     NEXT_PUBLIC_POSTHOG_KEY: z.string(),
-    NEXT_PUBLIC_POSTHOG_HOST: z.string(),
+    // NEXT_PUBLIC_POSTHOG_HOST is deliberately absent. Nothing read it: the
+    // browser posts to the same-origin /ingest path, and the region is decided
+    // by the redirect targets in netlify.toml — which Netlify resolves at the
+    // edge and which cannot reference an env var. A variable that looks like it
+    // selects the region, but doesn't, is worse than no variable.
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
@@ -27,7 +30,6 @@ export const env = createEnv({
     SINGLESTORE_DB_NAME: process.env.SINGLESTORE_DB_NAME,
     SINGLESTORE_SSL_CA: process.env.SINGLESTORE_SSL_CA,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
     UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
   },
