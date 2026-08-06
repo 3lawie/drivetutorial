@@ -3,6 +3,7 @@ import { QUERIES } from "~/server/db/queries";
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { parseFolderId } from "~/lib/folder-id";
+import { storageUsage, USER_STORAGE_QUOTA_BYTES } from "~/lib/storage";
 
 export default async function GoogleDriveClone(
     props: {
@@ -31,17 +32,23 @@ export default async function GoogleDriveClone(
         notFound();
     }
 
-    const [files, folders, parents] = await Promise.all
+    const [files, folders, parents, usedBytes] = await Promise.all
         ([
             QUERIES.getFiles(parsedFolderId, session.userId),
             QUERIES.getFolders(parsedFolderId, session.userId),
-            QUERIES.getAllParentsForFolders(parsedFolderId, session.userId)
+            QUERIES.getAllParentsForFolders(parsedFolderId, session.userId),
+            QUERIES.getStorageUsedByUser(session.userId)
         ]);
+
+    // Usage is derived here rather than in the client component so the numbers
+    // shown are the same ones the upload middleware enforces against.
+    const usage = storageUsage({ usedBytes, limitBytes: USER_STORAGE_QUOTA_BYTES });
 
     return <DriveContents
         files={files}
         folders={folders}
         parents={parents}
         currentFolderId={parsedFolderId}
+        usage={usage}
     ></DriveContents>
 }

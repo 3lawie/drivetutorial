@@ -11,6 +11,8 @@ import { useState, useEffect, useTransition, useOptimistic } from "react" // Add
 import { createFolderAction, deleteFile, deleteFolderAction, renameFileAction, renameFolderAction } from "~/server/actions/action"
 import { toast } from "sonner"
 import { popModalHistoryEntry } from "~/lib/utils"
+import { StorageBar } from "~/components/storage-bar"
+import { type StorageUsage } from "~/lib/storage"
 
 export default function DriveContents(
   props: {
@@ -18,6 +20,7 @@ export default function DriveContents(
     folders: FolderType[],
     parents: FolderType[],
     currentFolderId: number;
+    usage: StorageUsage;
   }) {
 
 
@@ -239,7 +242,8 @@ export default function DriveContents(
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+            <StorageBar usage={props.usage} />
             <button
               id="create-folder-btn"
               onClick={() => setShowCreateFolder(!showCreateFolder)}

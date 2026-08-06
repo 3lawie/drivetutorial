@@ -1,9 +1,20 @@
 import "~/styles/globals.css";
 import { type Metadata } from "next";
+import { Inter } from "next/font/google";
 import { ClerkProvider } from '@clerk/nextjs';
 import { PostHogProvider } from "./_providers/posthog-provider";
 import { Toaster } from "sonner";
 import { NavigationProgress } from "~/components/navigation-progress";
+
+// Self-hosted at build time and served from our own origin, so the font needs no
+// connection to fonts.googleapis.com / fonts.gstatic.com. `display: swap` lets
+// text paint in the fallback immediately rather than blocking on the font file.
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 export const metadata: Metadata = {
   title: "Drive Tutorial",
@@ -17,7 +28,7 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       {/* MUST be lowercase html and body */}
-      <html lang="en" suppressHydrationWarning>
+      <html lang="en" className={inter.variable} suppressHydrationWarning>
         <body suppressHydrationWarning>
           <NavigationProgress />
           <PostHogProvider>

@@ -1,28 +1,22 @@
 import { ArrowRight, Cloud } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import Link from "next/link"
-import { auth } from "@clerk/nextjs/server"
-import { MUTATIONS, QUERIES } from "~/server/db/queries"
+import { formatBytes, USER_STORAGE_QUOTA_BYTES } from "~/lib/storage"
 
-export default async function Home() {
-  const session = await auth();
-  let destination = "/sign-in";
-
-  if (session?.userId) {
-    const existingRootFolder = await QUERIES.getRootFolderForUser(session.userId);
-    if (!existingRootFolder) {
-      const newRootFolder = await MUTATIONS.createRootFolder(session.userId);
-      await MUTATIONS.OnBoardFolders(session.userId, newRootFolder!.id);
-      destination = `/f/${newRootFolder!.id}`;
-    } else {
-      const userFolders = await QUERIES.getUserFolders(session.userId);
-      if (userFolders.length < 2) {
-        await MUTATIONS.OnBoardFolders(session.userId, existingRootFolder.id);
-      }
-      destination = `/f/${existingRootFolder.id}`;
-    }
-  }
-
+/**
+ * Deliberately static (`○` in the build output, not `ƒ`).
+ *
+ * This page used to call Clerk `auth()` and then read *and write* SingleStore
+ * before the first byte, purely to compute one button's href — which made the
+ * whole landing page dynamic and put a DB round trip in front of the LCP
+ * element (the hero <h1>). `/drive` already runs byte-identical onboarding
+ * logic and redirects, so the button just points there and the auth/DB work
+ * happens only for visitors who actually click it.
+ *
+ * Keep this file free of `auth()`, `headers()`, `cookies()` and any DB call —
+ * any one of them silently opts the route back into dynamic rendering.
+ */
+export default function Home() {
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-zinc-950 p-6 md:p-10">
       {/* Background accents */}
@@ -52,7 +46,7 @@ export default async function Home() {
             collaborate in one seamless experience.
           </p>
           <div className="mt-8 flex justify-center md:justify-start">
-            <Link href={destination} className="w-full">
+            <Link href="/drive" className="w-full">
               <Button
                 className="w-full rounded-[6px] bg-gradient-to-r from-zinc-800 via-zinc-800 to-zinc-900 px-8 py-6 text-base text-zinc-100 hover:from-zinc-700 hover:to-zinc-800 md:text-lg"
               >
@@ -78,11 +72,17 @@ export default async function Home() {
               </div>
             </div>
 
+            {/* The real allowance, not decoration. This used to read "75% of 1TB
+                used" over a 3/4-filled bar — a figure that was invented and now
+                contradicts the enforced limits. A static page has no usage to
+                show, so it advertises the quota and leaves the bar empty; the
+                actual used/limit bar lives in the drive header, where the number
+                is real. */}
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-zinc-950 to-transparent p-6 pt-12">
-              <div className="h-2 w-full rounded-full bg-zinc-800">
-                <div className="h-2 w-3/4 rounded-full bg-gradient-to-r from-amber-700/50 via-red-800/50 to-violet-800/50" />
-              </div>
-              <p className="mt-2 text-xs text-zinc-500">75% of 1TB used</p>
+              <div className="h-2 w-full rounded-full bg-zinc-800" />
+              <p className="mt-2 text-xs text-zinc-500">
+                {formatBytes(USER_STORAGE_QUOTA_BYTES)} of free storage, per account
+              </p>
             </div>
           </div>
         </div>

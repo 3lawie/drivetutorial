@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* Inter is loaded by next/font in src/app/layout.tsx, which self-hosts it from
+   /_next/static and exposes it as --font-inter. Do NOT reintroduce an
+   @import here: a CSS @import of a remote stylesheet is render-blocking and
+   serialized — globals.css -> fonts.googleapis.com -> fonts.gstatic.com is three
+   round trips before the LCP element can paint. */
 
 @tailwind base;
 /* Base styles */
@@ -51,7 +55,7 @@
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

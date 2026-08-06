@@ -5,6 +5,7 @@ import {
   checkQuota,
   deriveFileKey,
   formatBytes,
+  storageUsage,
 } from "~/lib/storage";
 
 const MB = 1024 * 1024;
@@ -109,5 +110,85 @@ describe("storage limits", () => {
 
   test("account cap matches the UploadThing free plan", () => {
     expect(ACCOUNT_STORAGE_LIMIT_BYTES).toBe(2 * GB);
+  });
+});
+
+describe("storageUsage", () => {
+  test("reports used, remaining and percentage for ordinary usage", () => {
+    const usage = storageUsage({ usedBytes: 96 * MB, limitBytes: 256 * MB });
+
+    expect(usage.usedBytes).toBe(96 * MB);
+    expect(usage.limitBytes).toBe(256 * MB);
+    expect(usage.remainingBytes).toBe(160 * MB);
+    expect(usage.percentUsed).toBe(37);
+    expect(usage.level).toBe("ok");
+    expect(usage.label).toBe("96 MB of 256 MB used");
+  });
+
+  test("warns from 90% of the quota", () => {
+    const usage = storageUsage({ usedBytes: 230.4 * MB, limitBytes: 256 * MB });
+
+    expect(usage.percentUsed).toBe(90);
+    expect(usage.level).toBe("warning");
+  });
+
+  test("stays 'ok' just below the warning threshold", () => {
+    expect(storageUsage({ usedBytes: 229 * MB, limitBytes: 256 * MB }).level).toBe("ok");
+  });
+
+  test("is 'full' only when the quota is genuinely gone", () => {
+    const exhausted = storageUsage({ usedBytes: 256 * MB, limitBytes: 256 * MB });
+    expect(exhausted.level).toBe("full");
+    expect(exhausted.percentUsed).toBe(100);
+    expect(exhausted.remainingBytes).toBe(0);
+  });
+
+  test("never shows 100% while space remains", () => {
+    // Rounding would report 100% here; flooring must not.
+    const nearlyFull = storageUsage({ usedBytes: 256 * MB - 1, limitBytes: 256 * MB });
+
+    expect(nearlyFull.percentUsed).toBe(99);
+    expect(nearlyFull.level).toBe("warning");
+    expect(nearlyFull.remainingBytes).toBe(1);
+  });
+
+  test("clamps an over-quota account instead of going negative", () => {
+    const over = storageUsage({ usedBytes: 300 * MB, limitBytes: 256 * MB });
+
+    expect(over.percentUsed).toBe(100);
+    expect(over.level).toBe("full");
+    expect(over.remainingBytes).toBe(0);
+  });
+
+  test("treats a zero limit as full rather than dividing by zero", () => {
+    const usage = storageUsage({ usedBytes: 100, limitBytes: 0 });
+
+    expect(usage.percentUsed).toBe(100);
+    expect(usage.level).toBe("full");
+    expect(usage.remainingBytes).toBe(0);
+    expect(usage.label).toBe("100 B of 0 B used");
+  });
+
+  test("treats a negative limit as full", () => {
+    const usage = storageUsage({ usedBytes: 10, limitBytes: -100 });
+
+    expect(usage.percentUsed).toBe(100);
+    expect(usage.level).toBe("full");
+    expect(usage.remainingBytes).toBe(0);
+  });
+
+  test("treats negative usage as empty", () => {
+    const usage = storageUsage({ usedBytes: -50, limitBytes: 256 * MB });
+
+    expect(usage.usedBytes).toBe(0);
+    expect(usage.percentUsed).toBe(0);
+    expect(usage.level).toBe("ok");
+    expect(usage.remainingBytes).toBe(256 * MB);
+  });
+
+  test("the real user quota renders as a whole allowance", () => {
+    expect(storageUsage({ usedBytes: 0, limitBytes: USER_STORAGE_QUOTA_BYTES }).label).toBe(
+      "0 B of 256 MB used",
+    );
   });
 });

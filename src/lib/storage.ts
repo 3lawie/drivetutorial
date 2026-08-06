@@ -39,6 +39,61 @@ export function deriveFileKey(file: { fileKey: string | null; url: string }): st
   return key;
 }
 
+export type StorageUsage = {
+  usedBytes: number;
+  limitBytes: number;
+  remainingBytes: number;
+  percentUsed: number;
+  level: "ok" | "warning" | "full";
+  label: string;
+};
+
+/**
+ * Everything the UI needs to render a usage bar, derived from two numbers.
+ *
+ * Single source of truth for the drive header and anything else that shows
+ * remaining space, and pure, so the arithmetic is testable without a database.
+ *
+ * `level` is decided from the raw byte counts, not from `percentUsed`. Rounding
+ * first would let 255.9 MB of 256 MB display as 100% and report `full` while
+ * `remainingBytes` is still positive — a bar that says "no space left" next to a
+ * label that says otherwise. For the same reason the percentage floors rather
+ * than rounds: it may only read 100 when the quota is genuinely gone.
+ */
+export function storageUsage(input: { usedBytes: number; limitBytes: number }): StorageUsage {
+  // A negative total is meaningless and would render a bar going the wrong way.
+  const usedBytes = Math.max(0, input.usedBytes);
+  const limitBytes = input.limitBytes;
+
+  // A missing or nonsensical limit is treated as "nothing available" rather than
+  // dividing by zero and painting NaN into the DOM.
+  if (limitBytes <= 0) {
+    return {
+      usedBytes,
+      limitBytes,
+      remainingBytes: 0,
+      percentUsed: 100,
+      level: "full",
+      label: `${formatBytes(usedBytes)} of ${formatBytes(Math.max(0, limitBytes))} used`,
+    };
+  }
+
+  const remainingBytes = Math.max(0, limitBytes - usedBytes);
+  const percentUsed = Math.min(100, Math.floor((usedBytes / limitBytes) * 100));
+
+  const level: StorageUsage["level"] =
+    usedBytes >= limitBytes ? "full" : usedBytes / limitBytes >= 0.9 ? "warning" : "ok";
+
+  return {
+    usedBytes,
+    limitBytes,
+    remainingBytes,
+    percentUsed,
+    level,
+    label: `${formatBytes(usedBytes)} of ${formatBytes(limitBytes)} used`,
+  };
+}
+
 export type QuotaResult = { allowed: boolean; message?: string };
 
 /**
