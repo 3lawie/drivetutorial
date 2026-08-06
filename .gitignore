@@ -44,3 +44,15 @@ yarn-error.log*
 
 # idea files
 .idea
+
+# local investigation reports / docs (keep local only)
+UPLOADTHING-ISSUE-REPORT.html
+
+# personal notes
+comments.txt
+
+# local dev/server logs
+*.log
+
+# netlify CLI local state
+.netlify/
