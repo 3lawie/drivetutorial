@@ -1,7 +1,7 @@
 "use client"
 
 import { type FileType, type FolderType } from "../../../lib/mock-data"
-import { ChevronRight, FolderPlus, FolderOpen, Upload } from "lucide-react"
+import { ChevronRight, FolderPlus, FolderOpen } from "lucide-react"
 import Link from "next/link"
 import { FileRow, FolderRow } from "./file-row"
 import { AuthButton } from "~/components/auth-button"
@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation"
 import { useState, useEffect, useTransition, useOptimistic } from "react" // Added useEffect
 import { createFolderAction, deleteFile, deleteFolderAction, renameFileAction, renameFolderAction } from "~/server/actions/action"
 import { toast } from "sonner"
+import { popModalHistoryEntry } from "~/lib/utils"
 
 export default function DriveContents(
   props: {
@@ -21,7 +22,7 @@ export default function DriveContents(
 
 
   const navigate = useRouter()
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   type FolderAction =
     | { type: "add"; name: string; currentFolderId: number }
@@ -39,7 +40,7 @@ export default function DriveContents(
               id: Date.now(),
               name: action.name,
               parent: action.currentFolderId,
-              ownerId: state[0]?.ownerId || "",
+              ownerId: state[0]?.ownerId ?? "",
             } as FolderType
           ];
         case "remove":
@@ -74,7 +75,6 @@ export default function DriveContents(
 
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [folderName, setFolderName] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
 
   const uploadAppearance = {
     button: "bg-gradient-to-b from-surface-2 to-surface-1 hover:from-surface-3 hover:to-surface-2 border border-gray-700/50 text-gray-200 rounded-full font-medium text-sm px-8 py-2 shadow-md hover:shadow-lg transition-all duration-200 w-full sm:w-auto focus-within:ring-2 focus-within:ring-blue-500/50 ut-uploading:cursor-not-allowed",
@@ -82,7 +82,7 @@ export default function DriveContents(
   };
 
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
+    const handlePopState = () => {
       setShowCreateFolder(false);
     };
 
@@ -103,9 +103,7 @@ export default function DriveContents(
     setShowCreateFolder(false);
     setFolderName("");
     // If we pushed a fake state, pop it so the history stays clean
-    if (window.history.state?.modalOpen) {
-      window.history.back();
-    }
+    popModalHistoryEntry();
   };
 
   const emptyFolder = [...props.files, ...props.folders].length === 0;
@@ -164,6 +162,7 @@ export default function DriveContents(
       toast.success(`Deleted file`);
       navigate.refresh();
     } catch (error) {
+      console.error("Failed to delete file:", error);
       toast.error("Failed to delete file");
     }
   };
@@ -174,6 +173,7 @@ export default function DriveContents(
       toast.success(`Deleted "${folderId}"`);
       navigate.refresh();
     } catch (error) {
+      console.error("Failed to delete folder:", error);
       toast.error("Failed to delete folder");
     }
   };
@@ -184,6 +184,7 @@ export default function DriveContents(
       toast.success(`Renamed file`);
       navigate.refresh();
     } catch (error) {
+      console.error("Failed to rename file:", error);
       toast.error("Failed to rename file");
     }
   };
@@ -194,6 +195,7 @@ export default function DriveContents(
       toast.success(`Renamed folder`);
       navigate.refresh();
     } catch (error) {
+      console.error("Failed to rename folder:", error);
       toast.error("Failed to rename folder");
     }
   };
@@ -261,7 +263,7 @@ export default function DriveContents(
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleOptimsticFolderAdd(folderName);
+                if (e.key === "Enter") void handleOptimsticFolderAdd(folderName);
                 if (e.key === "Escape") { closeFolderForm(); }
               }}
               autoFocus
@@ -270,10 +272,10 @@ export default function DriveContents(
             <button
               id="confirm-create-folder-btn"
               onClick={() => handleOptimsticFolderAdd(folderName)}
-              disabled={isCreating || !folderName.trim()}
+              disabled={!folderName.trim()}
               className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {isCreating ? "Creating…" : "Create"}
+              Create
             </button>
             <button
               id="cancel-create-folder-btn"

@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "~/server/db";
 import { type DB_FileType, type DB_FolderType, files_table as filesSchema, folders_table, folders_table as foldersSchema } from "~/server/db/schema";
-import { asc, eq, desc, and, isNull } from "drizzle-orm";
+import { asc, eq, desc, and, isNull, sum } from "drizzle-orm";
 import { UTApi } from "uploadthing/server";
 import { env } from "~/env";
 
@@ -55,6 +55,15 @@ export const QUERIES = {
             .from(filesSchema)
             .where(and(eq(filesSchema.id, fileId), eq(filesSchema.ownerId, userId)))
         return file[0];
+    },
+    getStorageUsedByUser: async function (userId: string): Promise<number> {
+        const [row] = await db
+            .select({ total: sum(filesSchema.size) })
+            .from(filesSchema)
+            .where(eq(filesSchema.ownerId, userId));
+
+        // SUM() comes back as a string (or null for a user with no files).
+        return Number(row?.total ?? 0);
     },
     getRootFolderForUser: async function (userId: string) {
         const folder = await db.
@@ -162,20 +171,21 @@ export const MUTATIONS = {
             return { error: "File not found" }
         }
 
-        // Delete from UploadThing if applicable
-        if (!file.fileKey) {
-            if (file.url.includes("https://grvzhjbjfb.ufs.sh/f/")) {
-                await utApi.deleteFiles([file.url.replace("https://grvzhjbjfb.ufs.sh/f/", "")]);
-            } else {
-                await db.delete(filesSchema).where(eq(filesSchema.id, fileId));
-                return { success: true, error: null, message: "Deleted from DB only" }
-            }
-        } else {
-            await utApi.deleteFiles(file.fileKey);
+        // Every upload since core.ts started persisting `fileKey` has one. Legacy
+        // rows predate that, so fall back to deriving the key from the URL — any
+        // UploadThing CDN subdomain, not a hardcoded one.
+        const fileKey = file.fileKey ?? file.url.split("/f/")[1];
+
+        if (fileKey) {
+            await utApi.deleteFiles(fileKey);
         }
 
         await db.delete(filesSchema).where(eq(filesSchema.id, fileId));
-        return { success: true, error: null, message: "Deleted from DB and UploadThing" }
+        return {
+            success: true,
+            error: null,
+            message: fileKey ? "Deleted from DB and UploadThing" : "Deleted from DB only",
+        }
     },
     deleteFolder: async (id: number, userId: string) => {
         const { finalFiles: files, finalFolders: folders } = await QUERIES.getFolderChildren(id, userId);

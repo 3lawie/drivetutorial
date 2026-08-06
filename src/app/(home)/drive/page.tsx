@@ -9,13 +9,12 @@ export default async function DrivePage() {
         return redirect("/sign-in");
     }
     const rootFolder = await QUERIES.getRootFolderForUser(session.userId);
-    console.log(rootFolder)
 
     if (!rootFolder) {
-        const rootFolder = await MUTATIONS.createRootFolder(session.userId);
+        const newRootFolder = await MUTATIONS.createRootFolder(session.userId);
 
-        const initialFolders = await MUTATIONS.OnBoardFolders(session.userId, rootFolder!.id);
-        return redirect(`/f/${rootFolder!.id}`);
+        await MUTATIONS.OnBoardFolders(session.userId, newRootFolder!.id);
+        return redirect(`/f/${newRootFolder!.id}`);
     }
     else {
         const userFolders = await QUERIES.getUserFolders(session.userId);

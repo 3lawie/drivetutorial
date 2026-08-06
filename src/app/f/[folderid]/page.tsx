@@ -1,7 +1,7 @@
 import DriveContents from "./drive-contents";
 import { QUERIES } from "~/server/db/queries";
 import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 export default async function GoogleDriveClone(
     props: {
@@ -16,16 +16,20 @@ export default async function GoogleDriveClone(
         return redirect("/sign-in");
     }
 
-    // Parse folderid - trim any whitespace and parse as number
-    if (!params.folderid) {
-        return <div>{"Missing folder ID"}</div>
-    }
-
-    const cleanId = params.folderid.trim();
+    const cleanId = params.folderid?.trim();
     const parsedFolderId = Number(cleanId);
 
-    if (!cleanId || !Number.isFinite(parsedFolderId) || parsedFolderId < 0) {
-        return <div>{`Invalid Id Input: "${params.folderid}"`}</div>
+    // A malformed id is indistinguishable from a folder that doesn't exist, as
+    // far as the visitor is concerned — render the same 404 either way.
+    if (!cleanId || !Number.isInteger(parsedFolderId) || parsedFolderId < 0) {
+        notFound();
+    }
+
+    // Ownership is enforced here: getFolderById filters on ownerId, so another
+    // user's folder id 404s rather than leaking that it exists.
+    const folder = await QUERIES.getFolderById(parsedFolderId, session.userId);
+    if (!folder) {
+        notFound();
     }
 
     const [files, folders, parents] = await Promise.all

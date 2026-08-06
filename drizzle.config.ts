@@ -11,8 +11,8 @@ export default defineConfig({
     user: env.SINGLESTORE_USER,
     password: env.SINGLESTORE_PASS,
     database: env.SINGLESTORE_DB_NAME,
-    ssl: {
-      rejectUnauthorized: false, // Disable strict SSL validation
-    },
+    // Must match the runtime pool in src/server/db/index.ts — same database,
+    // same trust model. Set SINGLESTORE_SSL_CA if the cluster uses a custom root.
+    ssl: env.SINGLESTORE_SSL_CA ? { ca: env.SINGLESTORE_SSL_CA } : {},
   },
 });

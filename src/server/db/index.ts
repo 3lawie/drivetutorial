@@ -20,7 +20,9 @@ const conn =
     user: env.SINGLESTORE_USER,
     password: env.SINGLESTORE_PASS,
     database: env.SINGLESTORE_DB_NAME,
-    ssl: {},
+    // Certificates are validated. Migrations (drizzle.config.ts) use the same
+    // settings, so runtime and migrations trust the same roots.
+    ssl: env.SINGLESTORE_SSL_CA ? { ca: env.SINGLESTORE_SSL_CA } : {},
     maxIdle: 0,
   });
 if (env.NODE_ENV !== "production") globalFordb.conn = conn;

@@ -1,13 +1,11 @@
 "use client"
 
 import { type FolderType, type FileType } from "~/lib/mock-data"
-import { Folder as FolderIcon, Trash2Icon, FileText, Image as ImageIcon, FileSpreadsheet, Film, Music, Archive, File, Pencil, NotebookPen } from "lucide-react"
+import { Folder as FolderIcon, Trash2Icon, FileText, Image as ImageIcon, FileSpreadsheet, Film, Music, Archive, File, NotebookPen } from "lucide-react"
 import Link from "next/link";
 import { Button } from "~/components/ui/button";
-import { deleteFile, deleteFolderAction } from "~/server/actions/action";
-import { useRouter } from "next/navigation";
-import { useEffect, useOptimistic, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
+import { popModalHistoryEntry } from "~/lib/utils";
 
 /** Format bytes into a human-readable string */
 function formatFileSize(bytes: number): string {
@@ -43,7 +41,7 @@ export function FileRow(props: { file: FileType, lastFile: boolean, index: numbe
   const [fileName, setFileName] = useState(file.name);
   // ─── Android Back Button Listener ───
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
+    const handlePopState = () => {
       setIsRename(false);
     };
     const handleEscape = (e: KeyboardEvent) => {
@@ -66,6 +64,10 @@ export function FileRow(props: { file: FileType, lastFile: boolean, index: numbe
       window.removeEventListener("keydown", handleEscape);
       window.removeEventListener("popstate", handlePopState);
     };
+    // Intentionally keyed on isRename alone: the escape handler reads the name
+    // only to restore it on cancel. Adding it to the deps would re-run this
+    // effect (re-pushing the history entry) on every rename.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRename]);
 
   const hasExtension = file.name.includes(".");
@@ -100,9 +102,7 @@ export function FileRow(props: { file: FileType, lastFile: boolean, index: numbe
                 const newName = hasExtension ? `${baseName}.${fileExtension}` : baseName;
                 props.renameFile(file.id, newName);
                 setIsRename(false);
-                if (window.history.state?.modalOpen) {
-                  window.history.back();
-                }
+                popModalHistoryEntry();
               }
 
             }}
@@ -164,12 +164,11 @@ export function FileRow(props: { file: FileType, lastFile: boolean, index: numbe
 }
 
 export function FolderRow(props: { folder: FolderType, index: number, DeleteFolder: (folderId: number) => void, renameFolder: (folderId: number, name: string) => void }) {
-  const navigate = useRouter();
   const [isRename, setIsRename] = useState(false);
   const [folderName, setFolderName] = useState(props.folder.name);
 
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
+    const handlePopState = () => {
       setIsRename(false);
     };
     const handleEscape = (e: KeyboardEvent) => {
@@ -191,6 +190,10 @@ export function FolderRow(props: { folder: FolderType, index: number, DeleteFold
       window.removeEventListener("keydown", handleEscape);
       window.removeEventListener("popstate", handlePopState);
     };
+    // Intentionally keyed on isRename alone: the escape handler reads the name
+    // only to restore it on cancel. Adding it to the deps would re-run this
+    // effect (re-pushing the history entry) on every rename.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRename]);
 
   return (
@@ -221,9 +224,7 @@ export function FolderRow(props: { folder: FolderType, index: number, DeleteFold
                   props.renameFolder(props.folder.id, newName);
                 }
                 setIsRename(false);
-                if (window.history.state?.modalOpen) {
-                  window.history.back();
-                }
+                popModalHistoryEntry();
               }
             }}
           />

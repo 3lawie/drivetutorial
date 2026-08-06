@@ -3,14 +3,13 @@ import { z } from "zod";
 
 export const env = createEnv({
   server: {
-    DATABASE_URL: z.string(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     SINGLESTORE_USER: z.string(),
     SINGLESTORE_PASS: z.string(),
     SINGLESTORE_HOST: z.string(),
     SINGLESTORE_PORT: z.string(),
     SINGLESTORE_DB_NAME: z.string(),
-    SINGLESTORE_SSL_CA: z.string().optional(), // SSL CA bundle path is optional
+    SINGLESTORE_SSL_CA: z.string().optional(), // PEM contents of a custom CA bundle; optional
     CLERK_SECRET_KEY: z.string(),
     UPLOADTHING_TOKEN: z.string(),
   },
@@ -20,7 +19,6 @@ export const env = createEnv({
     NEXT_PUBLIC_POSTHOG_HOST: z.string(),
   },
   runtimeEnv: {
-    DATABASE_URL: process.env.DATABASE_URL,
     NODE_ENV: process.env.NODE_ENV,
     SINGLESTORE_USER: process.env.SINGLESTORE_USER,
     SINGLESTORE_PASS: process.env.SINGLESTORE_PASS,

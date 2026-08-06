@@ -1,17 +1,23 @@
 [build.environment]
-  # Disable the scanner entirely so it stops flagging Next.js cache files
-  SECRETS_SCAN_ENABLED = "false"
+  # Next.js build artifacts trip the secrets scanner on inlined NEXT_PUBLIC_* values.
+  # Omit just those paths rather than disabling the scanner, so a genuinely leaked
+  # secret elsewhere in the repo is still caught.
+  SECRETS_SCAN_OMIT_PATHS = ".next/**,.netlify/**"
 
+# PostHog reverse proxy. This is the ONLY place the ingest proxy is defined —
+# Netlify redirects run at the edge, ahead of the Next.js runtime, so a
+# competing `rewrites()` entry in next.config.js would be silently dead.
+# Region must match NEXT_PUBLIC_POSTHOG_HOST (currently EU).
 [[redirects]]
   from = "/ingest/static/*"
-  to = "https://us-assets.i.posthog.com/static/:splat"
-  host = "us-assets.i.posthog.com"
+  to = "https://eu-assets.i.posthog.com/static/:splat"
+  host = "eu-assets.i.posthog.com"
   status = 200
   force = true
 
 [[redirects]]
   from = "/ingest/*"
-  to = "https://us.i.posthog.com/:splat"
-  host = "us.i.posthog.com"
+  to = "https://eu.i.posthog.com/:splat"
+  host = "eu.i.posthog.com"
   status = 200
   force = true

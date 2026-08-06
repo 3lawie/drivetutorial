@@ -18,9 +18,7 @@ export function NavigationProgress() {
       const target = e.target as HTMLElement
       const anchor = target.closest("a")
       if (
-        anchor &&
-        anchor.href &&
-        anchor.href.startsWith(window.location.origin) &&
+        anchor?.href?.startsWith(window.location.origin) &&
         !anchor.target &&
         !e.ctrlKey &&
         !e.metaKey
