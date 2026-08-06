@@ -56,6 +56,23 @@ const config = {
         ]
       }
     ]
-  }
+  },
+  // Root build-tooling configs. `next lint` only ever looked at app directories;
+  // the plain ESLint CLI sees these too, and they legitimately break rules aimed
+  // at application source: Tailwind plugins ship as CommonJS, and PostCSS and
+  // Prettier both expect a bare object as the default export.
+  "overrides": [
+    {
+      "files": [
+        "tailwind.config.ts",
+        "postcss.config.js",
+        "prettier.config.js"
+      ],
+      "rules": {
+        "@typescript-eslint/no-require-imports": "off",
+        "import/no-anonymous-default-export": "off"
+      }
+    }
+  ]
 }
 module.exports = config;
