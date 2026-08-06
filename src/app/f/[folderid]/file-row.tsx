@@ -6,15 +6,7 @@ import Link from "next/link";
 import { Button } from "~/components/ui/button";
 import { useEffect, useState } from "react";
 import { popModalHistoryEntry } from "~/lib/utils";
-
-/** Format bytes into a human-readable string */
-function formatFileSize(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  const size = bytes / Math.pow(1024, i);
-  return `${size.toFixed(size >= 10 ? 0 : 1)} ${units[i]}`;
-}
+import { formatBytes } from "~/lib/storage";
 
 /** Pick an icon based on file extension */
 function getFileIcon(name: string) {
@@ -140,7 +132,7 @@ export function FileRow(props: { file: FileType, lastFile: boolean, index: numbe
       {/* Size — hidden on mobile */}
       <div className="hidden sm:col-span-2 sm:block">
         <span className="text-xs text-gray-500 tabular-nums">
-          {formatFileSize(file.size)}
+          {formatBytes(file.size)}
         </span>
       </div>
 

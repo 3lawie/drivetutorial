@@ -1,4 +1,8 @@
 [build.environment]
+  # Node 18 is EOL and below Vitest's floor (^20 || ^22 || >=24), which the build
+  # script now runs. Must stay >=20 for `npm run build` to work at all.
+  NODE_VERSION = "22"
+
   # Omit by KEY, not by path. These four are public-by-design or non-sensitive:
   # NEXT_PUBLIC_* is inlined into the client bundle by Next (so it can never be
   # secret), and SINGLESTORE_PORT is a 4-digit number that false-positives against

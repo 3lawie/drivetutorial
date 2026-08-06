@@ -2,6 +2,7 @@ import DriveContents from "./drive-contents";
 import { QUERIES } from "~/server/db/queries";
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
+import { parseFolderId } from "~/lib/folder-id";
 
 export default async function GoogleDriveClone(
     props: {
@@ -16,12 +17,10 @@ export default async function GoogleDriveClone(
         return redirect("/sign-in");
     }
 
-    const cleanId = params.folderid?.trim();
-    const parsedFolderId = Number(cleanId);
-
     // A malformed id is indistinguishable from a folder that doesn't exist, as
     // far as the visitor is concerned — render the same 404 either way.
-    if (!cleanId || !Number.isInteger(parsedFolderId) || parsedFolderId < 0) {
+    const parsedFolderId = parseFolderId(params.folderid);
+    if (parsedFolderId === null) {
         notFound();
     }
 

@@ -3,17 +3,13 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 import { z } from "zod";
 import { MUTATIONS, QUERIES } from "~/server/db/queries";
+import {
+  ACCOUNT_STORAGE_LIMIT_BYTES,
+  USER_STORAGE_QUOTA_BYTES,
+  checkQuota,
+} from "~/lib/storage";
 
 const f = createUploadthing();
-
-/** Total bytes a single user may store. */
-export const STORAGE_QUOTA_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
-
-function formatBytes(bytes: number) {
-  const gb = bytes / (1024 * 1024 * 1024);
-  if (gb >= 1) return `${gb.toFixed(1)} GB`;
-  return `${Math.round(bytes / (1024 * 1024))} MB`;
-}
 
 //? delete fake auth
 //  const auth = (req: Request) => ({ id: "fakeId" }); // Fake auth function
@@ -51,19 +47,33 @@ export const ourFileRouter = {
       //eslint-disable-next-line @typescript-eslint/only-throw-error
       if (folder.ownerId !== user.userId) throw new UploadThingError("Unauthorized");
 
-      // Reject before the bytes are transferred, so an unbounded account can't
-      // run up UploadThing costs. maxFileSize caps a single file; this caps the
-      // account total.
+      // Reject before any bytes transfer. Two ceilings: the user's own quota,
+      // and the UploadThing plan limit for the whole app. Without the second
+      // one, the first user to fill up the plan makes every other user's upload
+      // fail inside UploadThing with an error we don't control.
       const incomingBytes = files.reduce((total, file) => total + file.size, 0);
-      const usedBytes = await QUERIES.getStorageUsedByUser(user.userId);
+      const [usedBytes, accountUsedBytes] = await Promise.all([
+        QUERIES.getStorageUsedByUser(user.userId),
+        QUERIES.getStorageUsedByAccount(),
+      ]);
 
-      if (usedBytes + incomingBytes > STORAGE_QUOTA_BYTES) {
-        const remaining = Math.max(0, STORAGE_QUOTA_BYTES - usedBytes);
-        //eslint-disable-next-line @typescript-eslint/only-throw-error
-        throw new UploadThingError(
-          `Storage quota exceeded. ${formatBytes(remaining)} of ${formatBytes(STORAGE_QUOTA_BYTES)} remaining, but this upload needs ${formatBytes(incomingBytes)}.`,
-        );
-      }
+      const userQuota = checkQuota({
+        usedBytes,
+        incomingBytes,
+        limitBytes: USER_STORAGE_QUOTA_BYTES,
+        label: "Your storage",
+      });
+      //eslint-disable-next-line @typescript-eslint/only-throw-error
+      if (!userQuota.allowed) throw new UploadThingError(userQuota.message ?? "Storage limit reached.");
+
+      const accountQuota = checkQuota({
+        usedBytes: accountUsedBytes,
+        incomingBytes,
+        limitBytes: ACCOUNT_STORAGE_LIMIT_BYTES,
+        label: "App storage",
+      });
+      //eslint-disable-next-line @typescript-eslint/only-throw-error
+      if (!accountQuota.allowed) throw new UploadThingError(accountQuota.message ?? "Storage limit reached.");
 
       // Whatever is returned here is accessible in onUploadComplete as `metadata`
       return { userId: user.userId, currentFolderId: input.folderId };

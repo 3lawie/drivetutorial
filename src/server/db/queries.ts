@@ -4,6 +4,7 @@ import { type DB_FileType, type DB_FolderType, files_table as filesSchema, folde
 import { asc, eq, desc, and, isNull, sum } from "drizzle-orm";
 import { UTApi } from "uploadthing/server";
 import { env } from "~/env";
+import { deriveFileKey } from "~/lib/storage";
 
 const utApi = new UTApi({ token: env.UPLOADTHING_TOKEN });
 
@@ -63,6 +64,14 @@ export const QUERIES = {
             .where(eq(filesSchema.ownerId, userId));
 
         // SUM() comes back as a string (or null for a user with no files).
+        return Number(row?.total ?? 0);
+    },
+    getStorageUsedByAccount: async function (): Promise<number> {
+        // App-wide total, checked against the UploadThing plan ceiling.
+        const [row] = await db
+            .select({ total: sum(filesSchema.size) })
+            .from(filesSchema);
+
         return Number(row?.total ?? 0);
     },
     getRootFolderForUser: async function (userId: string) {
@@ -171,10 +180,7 @@ export const MUTATIONS = {
             return { error: "File not found" }
         }
 
-        // Every upload since core.ts started persisting `fileKey` has one. Legacy
-        // rows predate that, so fall back to deriving the key from the URL — any
-        // UploadThing CDN subdomain, not a hardcoded one.
-        const fileKey = file.fileKey ?? file.url.split("/f/")[1];
+        const fileKey = deriveFileKey(file);
 
         if (fileKey) {
             await utApi.deleteFiles(fileKey);
