@@ -340,6 +340,9 @@ export default function DriveContents(
               navigate.refresh();
             }}
             onUploadError={(error: Error) => {
+              // Log the full UploadThingError (code, data, cause) so failures
+              // can be diagnosed from the browser console / network tab
+              console.error("[uploadthing] Upload error:", error);
               toast.error(`Upload failed: ${error.message}`);
             }}
             input={{

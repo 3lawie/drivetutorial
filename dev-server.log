@@ -1,0 +1,76 @@
+
+> drivetutorial@0.1.0 dev
+> next dev --turbo
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\acods\fullstack\webites\huge\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * C:\acods\fullstack\webites\huge\Theo-GoogleDrive\drivetutorial\package-lock.json
+
+   ▲ Next.js 15.5.12 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.146.1:3000
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Compiled middleware in 331ms
+ ✓ Ready in 3.1s
+ ○ Compiling /api/uploadthing ...
+ ✓ Compiled /api/uploadthing in 3.3s
+ POST /api/uploadthing?slug=driveUploader&actionType=upload 400 in 4059ms
+ POST /api/uploadthing?slug=driveUploader&actionType=upload 400 in 187ms
+[21:44:19.054] ERROR (#22): No file route found for slug nonexistent
+ POST /api/uploadthing?slug=nonexistent&actionType=upload 404 in 208ms
+ POST /api/uploadthing?slug=driveUploader&actionType=upload 400 in 225ms
+[21:50:02.596] ERROR (#29) handleCallbackRequest=4ms: Invalid signature
+ POST /api/uploadthing?slug=driveUploader 400 in 134ms
+ POST /api/uploadthing?slug=driveUploader&actionType=upload 400 in 147ms
+[22:29:00.483] ERROR (#37) handleCallbackRequest=5ms: Invalid signature
+ POST /api/uploadthing?slug=driveUploader 400 in 136ms
+Upload complete for userId: diag-user
+file url https://grvzhjbjfb.ufs.sh/f/diagkey123
+ POST /api/uploadthing?slug=driveUploader 200 in 108ms
+[22:29:43.556] ERROR (#43) handleCallbackRequest=5657ms: Failed to register callback result (400)
+  response: {
+    _id: '@effect/platform/HttpClientResponse',
+    request: {
+      _id: '@effect/platform/HttpClientRequest',
+      method: 'POST',
+      url: 'https://sea1.ingest.uploadthing.com/callback-result',
+      urlParams: [],
+      hash: { _id: 'Option', _tag: 'None' },
+      headers: {
+        'x-uploadthing-api-key': <redacted>,
+        'x-uploadthing-version': '7.7.2',
+        'x-uploadthing-be-adapter': 'nextjs-app',
+        'x-uploadthing-fe-package': 'unknown',
+        'content-type': 'application/json',
+        'content-length': '66',
+        b3: '1467ad9e0ff2bcb675b72810762c9976-b8ec8925a47f0370-1-f3e857fce58b0e71',
+        traceparent: '00-1467ad9e0ff2bcb675b72810762c9976-b8ec8925a47f0370-01'
+      },
+      body: {
+        _id: '@effect/platform/HttpBody',
+        _tag: 'Uint8Array',
+        body: '{"fileKey":"diagkey123","callbackData":{"uploadedBy":"diag-user"}}',
+        contentType: 'application/json',
+        contentLength: 66
+      }
+    },
+    status: 400,
+    headers: {
+      'access-control-allow-origin': '*',
+      'access-control-expose-headers': 'x-ut-range-start',
+      connection: 'keep-alive',
+      'content-length': '71',
+      'content-type': 'application/json; charset=utf-8',
+      date: 'Thu, 06 Aug 2026 19:29:43 GMT'
+    },
+    remoteAddress: { _id: 'Option', _tag: 'None' },
+    body: {
+      error: 'File not found. Did you forget to `POST /collect-metadata`?'
+    }
+  }
+[?25h
