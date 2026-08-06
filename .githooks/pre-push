@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# Blocks a push that would put a secret in the repo or in build output.
+#
+# Enabled by `npm run prepare` (which npm install runs for you), via
+# core.hooksPath — no husky, no dependency.
+#
+# Scans whatever .next/ is on disk. It does not run a build first: that would
+# add minutes to every push. A stale or missing .next just means this check
+# covers tracked files only, and Netlify's own scanner remains the backstop.
+
+echo "pre-push: scanning for secrets..."
+
+if ! node scripts/scan-secrets.mjs; then
+  echo ""
+  echo "pre-push: BLOCKED. Fix the finding above before pushing."
+  echo "A pushed secret is in history permanently, even if the next commit removes it."
+  exit 1
+fi
+
+exit 0

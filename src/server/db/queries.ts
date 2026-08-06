@@ -5,6 +5,7 @@ import { asc, eq, desc, and, isNull, sum } from "drizzle-orm";
 import { UTApi } from "uploadthing/server";
 import { env } from "~/env";
 import { deriveFileKey } from "~/lib/storage";
+import { retry } from "~/lib/retry";
 
 const utApi = new UTApi({ token: env.UPLOADTHING_TOKEN });
 
@@ -183,7 +184,12 @@ export const MUTATIONS = {
         const fileKey = deriveFileKey(file);
 
         if (fileKey) {
-            await utApi.deleteFiles(fileKey);
+            // A transient hiccup reaching UploadThing used to fail the whole
+            // delete and leave the row behind. Deleting a blob is idempotent —
+            // a repeat call on an already-deleted key is a no-op — so retrying
+            // is safe. If every attempt fails we still throw, which keeps the
+            // row and lets the user try again rather than orphaning the blob.
+            await retry(() => utApi.deleteFiles(fileKey));
         }
 
         await db.delete(filesSchema).where(eq(filesSchema.id, fileId));

@@ -6,10 +6,12 @@ Per-phase. Concise.
 
 - Drop `DATABASE_URL` from Netlify UI env. Removed from `src/env.js` (app only talks
   SingleStore via `SINGLESTORE_*`), still set remotely. Dead config.
-- Audit history for committed secrets: `git log -S "$SINGLESTORE_PASS" --all`. Rotate
-  `SINGLESTORE_PASS` / `UPLOADTHING_TOKEN` if ever present. `.env` untracked today.
-- Keep leak check in CI, not just local. Script it → `scripts/scan-secrets.sh`, run
-  pre-push. Currently a manual bash loop, easy to forget.
+- ~~Audit history for committed secrets.~~ Done, see `006`. No access-granting credential
+  was ever committed. `SINGLESTORE_USER` and `SINGLESTORE_DB_NAME` were, via `.env.example`
+  (`fa145ad`); low severity without host or password. Rotate the user when convenient.
+- ~~Script the leak check, run pre-push.~~ Done — `scripts/scan-secrets.mjs` +
+  `.githooks/pre-push`, wired by `npm run prepare`. Still worth adding to CI when there
+  is a CI.
 
 ## P1 — test harness
 
@@ -31,8 +33,8 @@ Per-phase. Concise.
   tutorial scale; cache or maintain a running total if the table grows.
 - ~~Quota is enforced but never *shown*.~~ Done — `storageUsage()` + `StorageBar` in the
   drive header.
-- `deleteFile` throws if UploadThing delete fails, leaving the DB row. Intentional
-  (retryable, avoids orphaned blobs) but there is no retry path yet.
+- ~~`deleteFile` has no retry path.~~ Done — `retry()` wraps the UploadThing call, 3
+  attempts with backoff. Still throws when exhausted, by design.
 
 ## P3 — platform / UI
 
