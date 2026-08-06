@@ -19,14 +19,14 @@ Per-phase. Concise.
 - Consider jsdom + `@testing-library/react` only when a component seam actually needs
   it. Deliberately skipped now — `popModalHistoryEntry` is one trivial branch, not
   worth the dep.
-- Watch build time. `vitest run` adds ~300ms today; if it grows, split into
-  `test:unit` (gates build) and `test:integration` (nightly).
+- ~~Split unit vs integration.~~ Done — integration has its own config and script, and is
+  excluded from the build gate. Unit suite still ~350ms.
 
 ## P2 — logic / correctness
 
-- Integration tests vs seeded SingleStore: `getStorageUsedByUser`,
-  `getStorageUsedByAccount`, `deleteFolder` recursion, ownership filters. All
-  currently untested — need test DB + CI creds.
+- ~~Integration tests vs seeded SingleStore.~~ Written, see `007`. 14 tests. Not yet run:
+  needs `SINGLESTORE_TEST_DB_NAME` set to a database you are willing to have written to.
+  `npm run test:integration`.
 - Backfill `fileKey` on legacy rows, then delete the URL branch in `deriveFileKey`
   entirely. Branch exists only for pre-`fileKey` rows.
 - `getStorageUsedByAccount()` is a full `SUM(size)` scan on every upload. Fine at

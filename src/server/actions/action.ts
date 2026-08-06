@@ -38,7 +38,6 @@ export async function createFolderAction(name: string, parentId: number) {
             name,
             ownerId: user.userId,
             parent: parentId,
-            createdAt: new Date(),
         }
     });
 

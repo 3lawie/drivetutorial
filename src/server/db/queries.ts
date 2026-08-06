@@ -130,7 +130,10 @@ export const MUTATIONS = {
             ...input.file
         });
     },
-    createFolder: async function ({ folder }: { folder: Omit<DB_FolderType, "id"> }) {
+    // `createdAt` is excluded because this function never inserts it — the column
+    // defaults to now() in the database. Requiring it in the type made every
+    // caller construct a Date that was then thrown away.
+    createFolder: async function ({ folder }: { folder: Omit<DB_FolderType, "id" | "createdAt"> }) {
         return db.insert(foldersSchema).values({
             name: folder.name,
             ownerId: folder.ownerId,
