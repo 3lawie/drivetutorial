@@ -1,8 +1,13 @@
 [build.environment]
-  # Next.js build artifacts trip the secrets scanner on inlined NEXT_PUBLIC_* values.
-  # Omit just those paths rather than disabling the scanner, so a genuinely leaked
-  # secret elsewhere in the repo is still caught.
-  SECRETS_SCAN_OMIT_PATHS = ".next/**,.netlify/**"
+  # Omit by KEY, not by path. These four are public-by-design or non-sensitive:
+  # NEXT_PUBLIC_* is inlined into the client bundle by Next (so it can never be
+  # secret), and SINGLESTORE_PORT is a 4-digit number that false-positives against
+  # chunk hashes. The EU PostHog URL below is also a redirect target, so it MUST
+  # appear in this file — no path omit could fix that.
+  # Everything else stays scanned, including build output: a real secret
+  # (CLERK_SECRET_KEY, SINGLESTORE_PASS, UPLOADTHING_TOKEN) reaching the bundle
+  # still fails the build.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_POSTHOG_HOST,NEXT_PUBLIC_POSTHOG_KEY,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,SINGLESTORE_PORT"
 
 # PostHog reverse proxy. This is the ONLY place the ingest proxy is defined —
 # Netlify redirects run at the edge, ahead of the Next.js runtime, so a
