@@ -29,17 +29,24 @@ Per-phase. Concise.
   entirely. Branch exists only for pre-`fileKey` rows.
 - `getStorageUsedByAccount()` is a full `SUM(size)` scan on every upload. Fine at
   tutorial scale; cache or maintain a running total if the table grows.
-- Quota is enforced but never *shown*. Surface remaining space in the UI before the
-  user hits the wall.
+- ~~Quota is enforced but never *shown*.~~ Done — `storageUsage()` + `StorageBar` in the
+  drive header.
 - `deleteFile` throws if UploadThing delete fails, leaving the DB row. Intentional
   (retryable, avoids orphaned blobs) but there is no retry path yet.
 
 ## P3 — platform / UI
 
-- Landing page "75% of 1TB used" is hardcoded decoration and now contradicts the real
-  256 MB / 2 GB limits. Wire to `USER_STORAGE_QUOTA_BYTES` + actual usage, or cut it.
-- Node 22 set. Next 16 will require >=20 anyway; revisit when upgrading Next.
+- ~~Landing page "75% of 1TB used" is hardcoded decoration.~~ Done — states the real
+  allowance from `USER_STORAGE_QUOTA_BYTES`; `/` is static so it shows no usage.
+- Node 22 set, plus `.nvmrc` and `engines`. The Agent Runner's Node 18 banner reads a
+  separate Netlify project setting — needs a change in the Netlify UI, not the repo.
 - `NEXT_PUBLIC_POSTHOG_HOST` validated in `src/env.js` but only read as documentation —
   the region actually lives in netlify.toml's redirect. Single-source it or drop the var.
-- No `loading.tsx` outside `f/[folderid]`. Root and `/drive` show nothing during
-  navigation.
+- ~~No `loading.tsx` outside `f/[folderid]`.~~ Done — skeleton extracted to
+  `components/drive-skeleton.tsx`, rendered by `/drive` too. `/` is static now, so it
+  needs none.
+
+## P4 — database
+
+- SingleStore → Netlify Postgres. Planned in `005-postgres-migration-plan.md`. Phase 0
+  (integration tests against the current DB) is the gate for everything after it.
