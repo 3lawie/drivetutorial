@@ -160,14 +160,18 @@ export default function DriveContents(
   }
 
   const handleDeleteFile = async (fileId: number) => {
-    try {
-      await deleteFile(fileId);
-      toast.success(`Deleted file`);
-      navigate.refresh();
-    } catch (error) {
-      console.error("Failed to delete file:", error);
-      toast.error("Failed to delete file");
-    }
+    startTransition(async () => {
+      updateOptimisticFiles({ type: "remove", id: fileId })
+      try {
+        await deleteFile(fileId);
+        toast.success(`Deleted file`);
+        navigate.refresh();
+      } catch (error) {
+        console.error("Failed to delete file:", error);
+        toast.error("Failed to delete file");
+      }
+    })
+
   };
 
   const handleDeleteFolder = async (folderId: number) => {

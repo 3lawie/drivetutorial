@@ -208,7 +208,7 @@ export const MUTATIONS = {
         const deleteCall = await Promise.all([
             ...files.map(async file => {
                 if (file.ownerId !== userId) throw new Error("Unauthorized")
-                await MUTATIONS.deleteFile(file.id, userId); // <--- FIXED: Call MUTATIONS.deleteFile directly
+                await MUTATIONS.deleteFile(file.id, userId);
             }),
             ...folders.map(async folder => {
                 if (folder.ownerId !== userId) throw new Error("Unauthorized")
