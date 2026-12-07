@@ -7,12 +7,13 @@ import { FileRow, FolderRow } from "./file-row"
 import { AuthButton } from "~/components/auth-button"
 import { UploadButton } from "~/components/uploadthing"
 import { useRouter } from "next/navigation"
-import { useState, useEffect, useTransition, useOptimistic } from "react" // Added useEffect
+import { useState, useEffect, useTransition, useOptimistic } from "react"
 import { createFolderAction, deleteFile, deleteFolderAction, renameFileAction, renameFolderAction } from "~/server/actions/action"
 import { toast } from "sonner"
 import { popModalHistoryEntry } from "~/lib/utils"
 import { StorageBar } from "~/components/storage-bar"
 import { type StorageUsage } from "~/lib/storage"
+import { type ActionResult } from "~/lib/action-input"
 
 export default function DriveContents(
   props: {
@@ -111,101 +112,78 @@ export default function DriveContents(
 
   const emptyFolder = [...props.files, ...props.folders].length === 0;
 
-  async function handleOptimsticFolderAdd(folder: string) {
-    if (!folder.trim()) return;
+  // Each handler applies its optimistic change, awaits the server action and
+  // reads its ActionResult. On success we refresh so the server data replaces
+  // the optimistic copy. On failure we show the server's reason and skip the
+  // refresh: when the transition ends, useOptimistic drops the optimistic
+  // change and the row snaps back to the real state.
+  function settle(result: ActionResult, success: string) {
+    if (result.ok) {
+      toast.success(success);
+      navigate.refresh();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function callAction(work: () => Promise<ActionResult>): Promise<ActionResult> {
+    try {
+      return await work();
+    } catch (error) {
+      // Network failure or a server crash before the action could answer.
+      console.error("Server action failed:", error);
+      return { ok: false, error: "Couldn't reach the server. Check your connection and try again." };
+    }
+  }
+
+  function handleOptimsticFolderAdd(folder: string) {
     const name = folder.trim();
+    if (!name) return;
 
     // Immediately close the form and clear the input in the UI
     closeFolderForm();
 
     startTransition(async () => {
       updateOptimisticFolders({ type: "add", name, currentFolderId: props.currentFolderId });
-
-      try {
-        await createFolderAction(name, props.currentFolderId);
-        navigate.refresh();
-      } catch (error) {
-        console.error("Failed to create folder:", error);
-      }
-    })
+      const result = await callAction(() => createFolderAction(name, props.currentFolderId));
+      settle(result, `Created "${name}"`);
+    });
   }
 
-
   function handleFolderOptimisticRemove(folderId: number) {
+    const name = props.folders.find((f) => f.id === folderId)?.name ?? "folder";
     startTransition(async () => {
       updateOptimisticFolders({ type: "remove", id: folderId });
-      await handleDeleteFolder(folderId);
+      const result = await callAction(() => deleteFolderAction(folderId));
+      settle(result, `Deleted "${name}"`);
     });
   }
 
   function handleFileOptimisticRemove(fileId: number) {
+    const name = props.files.find((f) => f.id === fileId)?.name ?? "file";
     startTransition(async () => {
       updateOptimisticFiles({ type: "remove", id: fileId });
-      await handleDeleteFile(fileId);
+      const result = await callAction(() => deleteFile(fileId));
+      settle(result, `Deleted "${name}"`);
     });
   }
 
   function handleFolderOptimisticRename(folderId: number, name: string) {
     startTransition(async () => {
       updateOptimisticFolders({ type: "rename", id: folderId, name });
-      await renameFolder(folderId, name);
+      const result = await callAction(() => renameFolderAction(name, folderId));
+      settle(result, `Renamed to "${name.trim()}"`);
     });
   }
 
   function handleFileOptimisticRename(fileId: number, name: string) {
     startTransition(async () => {
       updateOptimisticFiles({ type: "rename", id: fileId, name });
-      await renameFile(fileId, name);
+      const result = await callAction(() => renameFileAction(name, fileId));
+      settle(result, `Renamed to "${name.trim()}"`);
     });
   }
 
-  const handleDeleteFile = async (fileId: number) => {
-    startTransition(async () => {
-      updateOptimisticFiles({ type: "remove", id: fileId })
-      try {
-        await deleteFile(fileId);
-        toast.success(`Deleted file`);
-        navigate.refresh();
-      } catch (error) {
-        console.error("Failed to delete file:", error);
-        toast.error("Failed to delete file");
-      }
-    })
-
-  };
-
-  const handleDeleteFolder = async (folderId: number) => {
-    try {
-      await deleteFolderAction(folderId);
-      toast.success(`Deleted "${folderId}"`);
-      navigate.refresh();
-    } catch (error) {
-      console.error("Failed to delete folder:", error);
-      toast.error("Failed to delete folder");
-    }
-  };
-
-  const renameFile = async (id: number, name: string) => {
-    try {
-      await renameFileAction(name, id);
-      toast.success(`Renamed file`);
-      navigate.refresh();
-    } catch (error) {
-      console.error("Failed to rename file:", error);
-      toast.error("Failed to rename file");
-    }
-  };
-
-  const renameFolder = async (id: number, name: string) => {
-    try {
-      await renameFolderAction(name, id);
-      toast.success(`Renamed folder`);
-      navigate.refresh();
-    } catch (error) {
-      console.error("Failed to rename folder:", error);
-      toast.error("Failed to rename folder");
-    }
-  };
   return (
     <div className="min-h-screen bg-surface-0 text-gray-100 p-4 md:p-8 lg:p-10">
       <div className="mx-auto max-w-5xl">
@@ -271,7 +249,7 @@ export default function DriveContents(
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void handleOptimsticFolderAdd(folderName);
+                if (e.key === "Enter") handleOptimsticFolderAdd(folderName);
                 if (e.key === "Escape") { closeFolderForm(); }
               }}
               autoFocus
